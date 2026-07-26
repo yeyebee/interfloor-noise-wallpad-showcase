@@ -1,0 +1,19 @@
+# 개인 배포/아카이브 산출물 — 소스 정본은 firmware/
+/code/
+*.zip
+*.7z
+
+# 개인 재사용 가이드 (이 프로젝트와 무관)
+/showcase_publish_guide.md
+
+# 빌드 산출물
+build/
+*.hex
+*.elf
+*.o
+
+# 에디터 / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
