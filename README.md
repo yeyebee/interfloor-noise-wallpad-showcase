@@ -2,13 +2,15 @@
 
 아래층에서 **알림**이나 **요청** 버튼을 누르면 위층의 Arduino Uno가 바닥의 진동을 확인한다. 진동 지수가 50 이상일 때만 위층에 부탁을 띄운다. 조용해진 뒤에는 아래층이 **감사**를 보내고, 위층이 초록 버튼을 두 번 눌러 **확인**을 돌려준다.
 
-[**제작기 읽기**](blog-post.md) · [**시뮬레이터 열기**](docs/card.html) · [**사진과 영상 시간표**](docs/photos/README.md) · [**배선**](docs/v2-설계.md) · [**펌웨어 빌드**](firmware/BUILD.md)
+**[작동만 보기 · YouTube Shorts](https://youtube.com/shorts/C4FGeNkEKrE?feature=share)** · **[제작 과정과 작동 영상 전체 보기](https://youtu.be/FMZiELob7xY)**
+
+[제작기 읽기](blog-post.md) · [시뮬레이터](docs/card.html) · [사진과 영상 시간표](docs/photos/README.md) · [배선](docs/v2-설계.md) · [펌웨어 빌드](firmware/BUILD.md)
 
 | 두 층 모형 | 위층에 요청 | 위층에 감사 | 아래층에 확인 |
 | :---: | :---: | :---: | :---: |
 | [![버튼 세 개와 LCD가 각 층에 달린 두 층 모형](docs/photos/wallpad.jpg)](docs/photos/wallpad.jpg) | [![요청이 도착해 위층이 보라색으로 빛난다](docs/photos/request.jpg)](docs/photos/request.jpg) | [![감사 인사를 받아 위층에 초록불이 켜졌다](docs/photos/thanks.jpg)](docs/photos/thanks.jpg) | [![위층이 답해 아래층에 초록불이 켜졌다](docs/photos/confirmed.jpg)](docs/photos/confirmed.jpg) |
 
-*6월 26일 모형 시연. 7분 28초 분량의 [제작 영상 시간표](docs/photos/README.md)에서 모형은 05:56부터, 첫 번째 감사와 확인은 06:39와 06:48에 볼 수 있다.*
+*6월 26일에 촬영한 [두 층 모형 시연(05:56)](https://youtu.be/FMZiELob7xY?t=356). 아래층에서 [감사를 보내면(06:39)](https://youtu.be/FMZiELob7xY?t=399) 위층에 초록불이 켜지고, 위층에서 [확인을 보내면(06:48)](https://youtu.be/FMZiELob7xY?t=408) 아래층에 초록불이 켜진다.*
 
 이 프로젝트는 두 세대의 의사소통을 실험하는 탁상 모형이다. LCD의 ‘소음 지수’는 위층 피에조의 변화량을 0~100으로 환산한 값이다. 실제 음압(dB)이나 소음 발생 세대를 판정할 수 없다.
 
