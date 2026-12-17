@@ -1,107 +1,79 @@
-# 층간소음 소통 월패드 (Arduino 데모)
+# 층간소음 소통 월패드
 
-위층 / 아래층 두 세대를 각각 **Arduino Uno** 보드 1개로 구성한 층간소음 **소통** 월패드.
-아래층 거주자가 버튼으로 위층에 정중한 메시지를 보내고, 위층은 피에조로 자기 진동(소음)을
-감지한다. 핵심 아이디어는 **무고 방지** — 위층이 실제로 시끄러운 상태일 때만 아래층의
-"알림/요청"이 전달되고, 서로의 상호작용(알림→감사→확인)이 체인으로 이어진다.
+아래층에서 **알림**이나 **요청** 버튼을 누르면 위층의 Arduino Uno가 바닥의 진동을 확인한다. 진동 지수가 50 이상일 때만 위층에 부탁을 띄운다. 조용해진 뒤에는 아래층이 **감사**를 보내고, 위층이 초록 버튼을 두 번 눌러 **확인**을 돌려준다.
 
-> 두 보드는 50cm 근거리 **UART**로 통신한다. 프레임 + 체크섬 + ACK/재전송으로 무손실을
-> 목표로 하고, 이벤트 카운트는 양쪽이 **max 동기화**해 한쪽만 재부팅돼도 값이 유지된다.
+[**제작기 읽기**](blog-post.md) · [**시뮬레이터 열기**](docs/card.html) · [**사진과 영상 시간표**](docs/photos/README.md) · [**배선**](docs/v2-설계.md) · [**펌웨어 빌드**](firmware/BUILD.md)
 
-```
-   ┌──────────────────────┐      UART (D10/D11, 교차)      ┌──────────────────────┐
-   │   아래층 보드 (Uno)    │  <─────────────────────────>  │    위층 보드 (Uno)     │
-   │  · 버튼 A/B/C (D4/5/6) │   프레임+체크섬+ACK/재전송      │  · 피에조 진동센서 (A0) │
-   │  · NeoPixel 18 (D7)   │   + 카운트 max 동기화           │  · NeoPixel 18 (D7)   │
-   │  · DFR0997 LCD (I2C)  │                               │  · DFR0997 LCD (I2C)   │
-   │   "소음지수 데코 화면"  │                               │  · 감사확인 버튼 (D6)   │
-   └──────────────────────┘                               └──────────────────────┘
-          송신자                                              수신자 + 진동 감지
-```
+| 두 층 모형 | 위층에 요청 | 위층에 감사 | 아래층에 확인 |
+| :---: | :---: | :---: | :---: |
+| [![버튼 세 개와 LCD가 각 층에 달린 두 층 모형](docs/photos/wallpad.jpg)](docs/photos/wallpad.jpg) | [![요청이 도착해 위층이 보라색으로 빛난다](docs/photos/request.jpg)](docs/photos/request.jpg) | [![감사 인사를 받아 위층에 초록불이 켜졌다](docs/photos/thanks.jpg)](docs/photos/thanks.jpg) | [![위층이 답해 아래층에 초록불이 켜졌다](docs/photos/confirmed.jpg)](docs/photos/confirmed.jpg) |
 
-## 동작 (v2)
+*6월 26일 모형 시연. 7분 28초 분량의 [제작 영상 시간표](docs/photos/README.md)에서 모형은 05:56부터, 첫 번째 감사와 확인은 06:39와 06:48에 볼 수 있다.*
 
-위층은 자기 진동을 **level(0~100)** 로 환산하고 **임계치 50** 하나로 2구간(조용함 / 시끄러움)을
-나눈다. 아래층 버튼은 이 상태에 따라 판정된다.
+이 프로젝트는 두 세대의 의사소통을 실험하는 탁상 모형이다. LCD의 ‘소음 지수’는 위층 피에조의 변화량을 0~100으로 환산한 값이다. 실제 음압(dB)이나 소음 발생 세대를 판정할 수 없다.
 
-| 상황 | 버튼 | 결과 | 카운트 |
-|------|------|------|--------|
-| 위층 **시끄러움** | A 알림 | 위층 노랑 + "조금만 조심해 주세요" | 알림 +1 |
-| 위층 **시끄러움** | B 요청 | 위층 보라 + "잠시만 함께 배려해 주세요" | 요청 +1 |
-| 위층 **조용함** | A / B | 아래층 "현재 소음 없음" (전송 안 됨) | — |
-| **직전 알림/요청 수락 이력 있음** | C 감사 | 위층 초록 + "배려해 주셔서 감사합니다" | 감사 +1 |
-| 이력 없음 | C 감사 | 아래층 "먼저 요청해주세요" | — |
+## 보드 없이 먼저 해 보기
 
-**확인 채널** — 위층이 감사를 받은 뒤 **위층 감사버튼(D6) 더블클릭** → 아래층에 "확인하였습니다"
-+ 네오픽셀 초록. (감사 받은 적 없으면 무반응)
+[**docs/card.html**](docs/card.html)을 한 파일로 내려받아 브라우저에서 연다. GitHub에서 코드가 보이면 파일 화면 오른쪽 위의 **Download raw file**을 사용한다. 별도 서버나 설치가 필요 없다.
 
-**카운트 동기화** — 알림/요청/감사 수락 횟수를 양쪽 LCD에 표시. 이벤트마다 서로의 값을
-교환해 `max` 로 맞춘 뒤 증가시켜, 한쪽만 재부팅해도 값이 복원된다.
+[![지수가 50인 위층에 보라색 요청이 도착하고 아래층에 전달 결과가 표시된 시뮬레이터](docs/card-sim.png)](docs/card.html)
 
-## 저장소 구조
+- **시연 재생**으로 지수 49에서 보류된 요청이 50에서 전달되는 순간과, 지수가 0으로 돌아온 뒤의 감사·확인을 볼 수 있다.
+- **두드리기**로 짧은 진동을 주거나 지수를 직접 고정한다. 왼쪽 월패드의 동그란 버튼도 누를 수 있다.
+- **두 보드의 기록**에서 첫 응답 유실이나 연결 끊김을 선택해 재전송을 관찰한다. 한 층을 재시작하고 같은 버튼을 다시 눌러 두 층의 횟수를 비교할 수 있다.
+- **핀 결선** 탭에는 두 Uno 사이의 송수신 방향과 상태별 문구가 있다. [그림만 보기](docs/card-wiring.png)
 
-```
-firmware/
-  v2/{upper,lower}/     ← 현재 버전 (이 문서 기준)
-  {upper,lower}/        ← v1 (개발 이력)
-  modules/              ← 부품별 독립 테스트 스케치 (M1~M6, i2c_scan, fonttest)
-  common/board_config.h ← 확정 핀맵/상수
-  vendor/DFRobot_LcdDisplay/  ← DFRobot LCD 라이브러리 (속도 패치본, MIT)
-  BUILD.md
-docs/                   ← 설계 문서 (01~06: 초기 설계, v2-설계.md: 최종)
-```
+## 실물로 만들기
 
-## 빌드 / 업로드
+각 층에 **Arduino Uno 1대, DFRobot DFR0997 LCD 1대, WS2812 LED 18개**를 쓴다. 센서는 위층 한 곳에 연결한다. 아래층에는 버튼 3개, 위층에는 확인 버튼 1개가 필요하다. 사진 속 위층의 왼쪽 버튼 두 개는 외관용이다.
 
-보드: Arduino Uno ×2. 자세한 절차는 [firmware/BUILD.md](firmware/BUILD.md).
+| 연결 | 위층 | 아래층 |
+| --- | --- | --- |
+| 피에조 모듈 아날로그 출력 | A0 | 없음. 게이지 0 고정 |
+| 버튼 · 누르면 LOW | D6 확인 | D4 알림, D5 요청, D6 감사 |
+| LCD · I²C `0x2C` | A4 SDA, A5 SCL | A4 SDA, A5 SCL |
+| NeoPixel DIN | D7 | D7 |
+| SoftwareSerial · 9600bps | D11 TX → 아래층 D10 RX | D11 TX → 위층 D10 RX |
 
-**arduino-cli** (저장소 루트에서):
+두 보드의 GND를 서로 연결한다. 약 50cm의 근거리 배선으로 시험했다. 배선하기 전에 [v2 부품과 핀맵](docs/v2-설계.md)과 [LCD 뒷면의 모드 선택 스위치](docs/photos/20260622_180147.jpg)를 확인한다.
+
+현재 버전은 [위층 스케치](firmware/v2/upper/upper.ino)와 [아래층 스케치](firmware/v2/lower/lower.ino) 한 쌍이다. Arduino CLI에 AVR 코어와 Adafruit NeoPixel을 설치한 뒤 저장소 루트에서 다음을 실행한다.
+
 ```sh
-LIB="firmware/vendor/DFRobot_LcdDisplay"
-arduino-cli compile --upload -p <UPPER_PORT> --fqbn arduino:avr:uno --library "$LIB" firmware/v2/upper
-arduino-cli compile --upload -p <LOWER_PORT> --fqbn arduino:avr:uno --library "$LIB" firmware/v2/lower
+arduino-cli compile --fqbn arduino:avr:uno --library firmware/vendor/DFRobot_LcdDisplay firmware/v2/upper
+arduino-cli compile --fqbn arduino:avr:uno --library firmware/vendor/DFRobot_LcdDisplay firmware/v2/lower
 ```
 
-- **패치 라이브러리 필수**: `firmware/vendor/DFRobot_LcdDisplay` 는 `writeCommand` 의 청크당
-  `delay(50)→delay(5)` 로 고친 사본이다. `--library` 로 이걸 써야 LCD 전환이 빠르다.
-- **Adafruit NeoPixel** 은 Arduino Library Manager 에서 설치.
-- Arduino IDE 로 빌드하려면 각 스케치의 `src/` 에 라이브러리를 번들해야 한다(IDE 는 `--library` 미지원).
+포함된 LCD 라이브러리는 쓰기 명령의 청크당 대기 시간을 50ms에서 5ms로 줄였다. `--library`로 이 사본을 지정한다. [설치, 포트 선택, 업로드와 실물 점검 순서](firmware/BUILD.md)
 
-## 하드웨어
+## 버튼을 눌렀을 때
 
-- **LCD**: DFRobot DFR0997 (Gravity 2.0" IPS 컬러, ESP32-S3, I2C 주소 0x2C, 한글 지원)
-- **LED**: WS2812/NeoPixel 18픽셀 (D7)
-- **버튼**: active-low, `INPUT_PULLUP` (아래층 D4/D5/D6, 위층 확인용 D6)
-- **진동**: 피에조 압전소자 → 위층 A0 (아래층은 미연결, LCD는 데코)
-- **링크**: SoftwareSerial D10(RX)/D11(TX), 9600, 교차 배선 + 공통 GND
+| 입력 | 받는 조건 | 상대편 표시 |
+| --- | --- | --- |
+| 아래층 A · 알림 | 위층 지수 ≥ 50 | 위층 노랑 · 조금만 조심해 주세요 |
+| 아래층 B · 요청 | 위층 지수 ≥ 50 | 위층 보라 · 잠시만 함께 배려해 주세요 |
+| 아래층 C · 감사 | 이전에 수락한 알림·요청에 아직 감사하지 않음 | 위층 초록 · 배려해 주셔서 감사합니다. |
+| 위층 D6 · 확인 | 감사를 받은 뒤 400ms 안에 두 번 누름 | 아래층 초록 · 확인하였습니다. |
 
-핀맵/BOM/전기 주의사항은 [docs/02-하드웨어.md](docs/02-하드웨어.md).
+지수가 낮아 A·B를 거절하면 아래층에 ‘현재 소음 없음’, 감사할 요청이 없으면 ‘먼저 요청해주세요’가 뜬다. 전송 자체에 실패하면 ‘통신 오류’가 뜬다. 위층은 메시지 표시 동안 해당 색을 약 4초간 유지한다. 평소에는 지수가 50 이상일 때만 빨간불이 켜진다.
 
-## 문서
+## 구현과 검증
 
-| 문서 | 내용 |
-|------|------|
-| [docs/v2-설계.md](docs/v2-설계.md) | **v2 최종 설계** (2구간·버튼매트릭스·카운트동기화·확인채널·프로토콜) |
-| [docs/01-요구사항.md](docs/01-요구사항.md) ~ [06](docs/06-모듈테스트계획.md) | 초기 설계·하드웨어·프로토콜·상태머신·모듈테스트 |
+| 궁금한 점 | 확인할 곳 |
+| --- | --- |
+| 강한 입력 한 번으로 지수가 100까지 오를까? | [제작기](blog-post.md)에서 30ms 단위로 계산한 상승·감쇠 예시 |
+| 답이 없을 때 같은 요청을 두 번 세지 않으려면? | [v2 프레임과 중복 처리](docs/v2-설계.md)에 XOR, 순번, 300ms 대기와 최대 3회 재전송 규칙 |
+| LED를 매번 갱신해도 될까? | [M6 통신 시험](firmware/modules/m6_link/m6_link.ino)에 12픽셀 부하 시험 기록. v2는 색이 달라질 때만 갱신 |
+| 한 보드만 재시작하면? | [v2 재시작 동작](docs/v2-설계.md). 다음 교환에서 각 횟수의 최댓값을 복구한다. 위층의 감사·확인 가능 여부는 복구되지 않는다 |
+| LCD가 멈추면? | 두 스케치가 I²C 타임아웃 25ms와 4초 워치독을 설정한다. [부품별 진단](firmware/BUILD.md) |
 
-## 개발 여정에서 다룬 것들 (엔지니어링 하이라이트)
+시뮬레이터의 규칙은 Node.js 22 이상에서 `node --test tests/wallpad.test.mjs`로 확인할 수 있다. 이 시험은 HTML 안의 모델을 읽어 실행하고 v2 스케치의 상수와 문구를 대조한다. 실제 배선과 보드의 동시 송수신은 실물에서 따로 확인한다.
 
-- **NeoPixel `show()` ↔ SoftwareSerial 충돌** — `show()` 가 인터럽트를 끄는 동안 RX 바이트가
-  깨진다. 3단계 부하 테스트로 특성화하고, "LED는 변화 시에만 갱신 + ACK/재전송 + LCD 중 링크
-  수신 차단" 으로 해결. ([docs/06](docs/06-모듈테스트계획.md))
-- **DFR0997 LCD 라이브러리 병목** — 명령마다 `delay(50)` 이 걸려 페이징이 느렸다. 라이브러리를
-  vendoring 해서 `delay(5)` 로 패치.
-- **소음 지수 필터** — 이동평균이 강타 사이 0값에 끌려 내려가는 문제 → **슬루율 제한(빠른 상승,
-  느린 하강)** 으로 교체. 게이지와 상태 구간을 같은 `level` 하나에서 도출해 일치시킴.
-- **LCD 전환 최적화** — 페이지 전환마다 `cleanScreen` + 위젯 재생성 → 위젯을 부팅 시 1회만 만들고,
-  **투명/불투명 토글 "덮개" 사각형**으로 오버레이해 재생성·잔상 없이 즉시 전환.
-- **견고성** — `Wire.setWireTimeout` + 워치독(4초)으로 I2C 정지/행 자동 복구.
+## 소스와 개발 기록
 
-## 라이선스 / 서드파티
+- [firmware/v2](firmware/v2)에는 현재 사용하는 두 스케치가 있다. 설정은 각 파일의 상단에 있다.
+- [firmware/modules](firmware/modules)에는 I²C 스캔, 버튼, LCD, 글꼴, NeoPixel, 피에조, UART의 독립 시험 7개가 있다.
+- [초기 위층 코드](firmware/upper/upper.ino), [초기 아래층 코드](firmware/lower/lower.ino), [공통 설정 기록](firmware/common/board_config.h)은 개발 이력이다.
+- 초기 문서에는 [요구사항](docs/01-요구사항.md), [하드웨어](docs/02-하드웨어.md), [통신](docs/03-통신프로토콜.md), [상태 전이](docs/04-로직-상태머신.md), [검토 질문](docs/05-미해결질문.md), [부품 시험](docs/06-모듈테스트계획.md)이 있다. 제작에는 [v2 설계](docs/v2-설계.md)를 기준으로 한다.
 
-- 본 프로젝트 코드: **MIT** ([LICENSE](LICENSE)).
-- `firmware/vendor/DFRobot_LcdDisplay`: DFRobot 의 **MIT** 라이선스 라이브러리를 속도 패치한 사본
-  (원 저작권/라이선스 표기는 소스 헤더에 보존, 변경점 주석 표기).
-- Adafruit NeoPixel (LGPL-3.0)은 번들하지 않음 — Library Manager 로 설치.
-
-> 이 저장소는 학습/포트폴리오용 공개 스냅샷이다. 실제 동작에는 위 하드웨어와 라이브러리 설치가 필요하다.
+프로젝트 코드는 [MIT](LICENSE)로 제공한다. [DFRobot_LcdDisplay](firmware/vendor/DFRobot_LcdDisplay)는 MIT 라이선스의 수정본으로 원 저작자 표시와 변경 주석을 유지했다. Adafruit NeoPixel은 별도 설치한다.

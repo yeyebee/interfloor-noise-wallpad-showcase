@@ -6,6 +6,11 @@
 # 개인 재사용 가이드 (이 프로젝트와 무관)
 /showcase_publish_guide.md
 
+# 로컬 검수용 파일 및 유튜브 업로드본
+/local/
+/media/
+*.mp4
+
 # 빌드 산출물
 build/
 *.hex
